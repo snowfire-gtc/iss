@@ -1,5 +1,4 @@
-// В Шаге 1 — просто чёрный canvas, чтобы убедиться, что Vite и three.js работают.
-// Полноценный рендер появится в Шаге 3.
+// render/Renderer.js
 import * as THREE from 'three';
 
 export class Renderer {
@@ -17,11 +16,17 @@ export class Renderer {
     this.camera.position.set(0, 2, 6);
     this.camera.lookAt(0, 0, 0);
 
-    // Тестовый куб — чтобы видеть, что рендер жив.
+    // Куб — заглушка станции.
     const geo = new THREE.BoxGeometry(1, 1, 1);
     const mat = new THREE.MeshBasicMaterial({ color: 0x7ee0c2, wireframe: true });
     this.cube = new THREE.Mesh(geo, mat);
     this.scene.add(this.cube);
+
+    // Маркер Солнца (маленькая сфера).
+    const sunGeo = new THREE.SphereGeometry(0.15, 16, 16);
+    const sunMat = new THREE.MeshBasicMaterial({ color: 0xffdd44 });
+    this.sunMarker = new THREE.Mesh(sunGeo, sunMat);
+    this.scene.add(this.sunMarker);
 
     window.addEventListener('resize', () => this.resize(container));
   }
@@ -33,9 +38,23 @@ export class Renderer {
     this.camera.updateProjectionMatrix();
   }
 
-  render(_world, dt) {
+  render(world, dt) {
+    // Куб медленно вращается.
     this.cube.rotation.x += dt * 0.3;
     this.cube.rotation.y += dt * 0.5;
+
+    // Маркер Солнца — на расстоянии 5 единиц в направлении sunEci.
+    const s = world.env.sunEci;
+    this.sunMarker.position.set(s[0] * 5, s[1] * 5, s[2] * 5);
+
+    // Цвет куба зависит от освещённости.
+    const illum = world.env.illum;
+    this.cube.material.color.setRGB(
+      0.49 * illum + 0.2 * (1 - illum),
+      0.88 * illum + 0.2 * (1 - illum),
+      0.76 * illum + 0.3 * (1 - illum)
+    );
+
     this.renderer.render(this.scene, this.camera);
   }
 
