@@ -6,16 +6,15 @@ export class CameraRig {
     this.controls = new OrbitControls(camera, domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
-    this.controls.minDistance = 3;
-    this.controls.maxDistance = 50;
+    this.controls.minDistance = 0.005; // 5 метров
+    this.controls.maxDistance = 0.1;   // 100 метров
     this.controls.enablePan = true;
     this.controls.rotateSpeed = 0.5;
 
-    // Пресеты камеры.
     this.presets = {
-      free:    { pos: [0, 3, 8], target: [0, 0, 0] },
-      closeup: { pos: [0, 1, 3], target: [0, 0, 0] },
-      far:     { pos: [0, 10, 20], target: [0, 0, 0] },
+      free:    { pos: [0, 0.01, 0.02], target: [0, 0, 0] },
+      closeup: { pos: [0, 0.005, 0.01], target: [0, 0, 0] },
+      far:     { pos: [0, 0.02, 0.05], target: [0, 0, 0] },
     };
     this.currentPreset = 'free';
   }

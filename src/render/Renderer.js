@@ -3,29 +3,41 @@ import * as THREE from 'three';
 import { CosmosScene } from './scenes/CosmosScene.js';
 import { StationScene } from './scenes/StationScene.js';
 import { CameraRig } from './CameraRig.js';
+import { RE } from '../domain/world.js';
 
 export class Renderer {
   constructor(container) {
     this.container = container;
 
-    // WebGL renderer: общий для обеих сцен.
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    // WebGL renderer с logarithmic depth buffer — решает проблему масштаба.
+    this.renderer = new THREE.WebGLRenderer({ 
+      antialias: true, 
+      alpha: false,
+      logarithmicDepthBuffer: true  // КЛЮЧЕВОЕ: позволяет рендерить км и м вместе
+    });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.setClearColor(0x000000, 1);
     container.appendChild(this.renderer.domElement);
 
-    // Сцены.
+    // Одна общая сцена вместо двух.
+    this.scene = new THREE.Scene();
+
+    // Земля, звёзды, Солнце.
     this.cosmos = new CosmosScene();
+    this.cosmos.addTo(this.scene);
+
+    // Станция (куб).
     this.station = new StationScene();
+    this.station.addTo(this.scene);
 
-    // Камера станции + OrbitControls.
-    this.rig = new CameraRig(this.station.camera, this.renderer.domElement);
+    // Одна камера для всего.
+    this.camera = new THREE.PerspectiveCamera(55, container.clientWidth / container.clientHeight, 0.01, 1e10);
+    this.camera.position.set(0, 0.01, 0.02); // 20 метров от станции
+    this.camera.lookAt(0, 0, 0);
 
-    // FPS.
-    this._fpsFrames = 0;
-    this._fpsAccum = 0;
-    this._fpsLast = performance.now();
+    // OrbitControls.
+    this.rig = new CameraRig(this.camera, this.renderer.domElement);
 
     window.addEventListener('resize', () => this.resize());
   }
@@ -33,50 +45,26 @@ export class Renderer {
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     this.renderer.setSize(w, h);
-    this.cosmos.camera.aspect = w / h;
-    this.cosmos.camera.updateProjectionMatrix();
-    this.station.camera.aspect = w / h;
-    this.station.camera.updateProjectionMatrix();
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
   }
 
-  // Главный метод рендера: двухпроходная схема.
   render(world, dtReal) {
-    // 1) Обновляем сцены по данным мира.
+    // Обновляем позиции объектов по данным мира.
     const sunDir = new THREE.Vector3(...world.env.sunEci);
-    this.cosmos.update(sunDir);
+    
+    // Земля на расстоянии орбиты от камеры (камера = позиция станции).
+    const orbitRadius = world.station.rMag; // км
+    this.cosmos.update(sunDir, orbitRadius);
+    
+    // Станция в центре, освещение по Солнцу.
     this.station.update(sunDir);
 
-    // 2) Синхронизируем камеру космоса с камерой станции (только вращение).
-    this.cosmos.syncCameraFrom(this.station.camera);
+    // Рендерим всё в одной сцене.
+    this.renderer.render(this.scene, this.camera);
 
-    // 3) Рендерим космос (полная очистка).
-    this.renderer.autoClear = true;
-    this.renderer.render(this.cosmos.scene, this.cosmos.camera);
-
-    // 4) Рендерим станцию (только clearDepth, чтобы станция была поверх Земли).
-    this.renderer.autoClear = false;
-    this.renderer.clearDepth();
-    this.renderer.render(this.station.scene, this.station.camera);
-
-    // 5) OrbitControls.
+    // OrbitControls.
     this.rig.update();
-
-    // 6) FPS.
-    this._tickFps();
-  }
-
-  _tickFps() {
-    this._fpsFrames++;
-    const now = performance.now();
-    this._fpsAccum += now - this._fpsLast;
-    this._fpsLast = now;
-    if (this._fpsAccum >= 500) {
-      const fps = (this._fpsFrames * 1000) / this._fpsAccum;
-      const el = document.getElementById('hud-fps');
-      if (el) el.textContent = fps.toFixed(0);
-      this._fpsFrames = 0;
-      this._fpsAccum = 0;
-    }
   }
 
   dispose() {
