@@ -11,10 +11,10 @@ export class CameraRig {
     this.controls.rotateSpeed = 0.5;
 
     this.presets = {
-      free:    { pos: [8, 4, 12],  target: [0, 0, 0] },
-      closeup: { pos: [4, 1.5, 6], target: [0, 0, 0] },
+      free:    { pos: [8, 4, 12],   target: [0, 0, 0] },
+      closeup: { pos: [4, 1.5, 6],  target: [0, 0, 0] },
       far:     { pos: [20, 10, 30], target: [0, 0, 0] },
-      earth:   { pos: [0, -2, 14], target: [0, -6, 0] },  // взгляд «на Землю»
+      earth:   { pos: [0, -2, 14],  target: [0, -6, 0] },
     };
   }
 

@@ -16,7 +16,7 @@ export class StationScene {
     this.sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
     this.scene.add(this.sunLight);
 
-    // Земной свет — снизу (в локальной системе Земля на -Y).
+    // Земной свет снизу (в LVLH Земля на -Y).
     this.earthLight = new THREE.DirectionalLight(0x3355aa, 0.35);
     this.earthLight.position.set(0, -1, 0);
     this.scene.add(this.earthLight);
@@ -26,7 +26,6 @@ export class StationScene {
 
   update(sunLocal) {
     this.sunLight.position.copy(sunLocal).multiplyScalar(50);
-    // Лёгкое «дыхание» ориентации для живости кадра.
     this.station.rotation.y = Math.sin(performance.now() * 0.00005) * 0.05;
   }
 }

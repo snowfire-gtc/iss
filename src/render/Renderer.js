@@ -7,7 +7,6 @@ import { computeFrame, toLocal } from './frame.js';
 
 const _sunEci = new THREE.Vector3();
 const _sunLocal = new THREE.Vector3();
-const _frame = null;
 
 export class Renderer {
   constructor(container) {
@@ -17,11 +16,14 @@ export class Renderer {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.setClearColor(0x000000, 1);
-    this.renderer.autoClear = false;          // чистим вручную между проходами
+    this.renderer.autoClear = false; // чистим вручную между проходами
     container.appendChild(this.renderer.domElement);
 
+    // Две независимые сцены со своими камерами.
     this.cosmos = new CosmosScene();
     this.station = new StationScene();
+
+    // Управление камерой станции.
     this.rig = new CameraRig(this.station.camera, this.renderer.domElement);
 
     this.frame = new THREE.Matrix4();
@@ -44,25 +46,25 @@ export class Renderer {
   }
 
   render(world, _dtReal) {
-    // 1) Локальная система координат станции (LVLH).
+    // 1) LVLH-базис станции.
     computeFrame(world, this.frame);
-    const toLocalFn = (vECI) => toLocal(this.frame, vECI, new THREE.Vector3());
+    const toLocalFn = (v) => toLocal(this.frame, v, new THREE.Vector3());
 
-    _sunEci.set(...world.env.sunEci).normalize();
+    _sunEci.set(world.env.sunEci[0], world.env.sunEci[1], world.env.sunEci[2]).normalize();
     toLocal(this.frame, _sunEci, _sunLocal);
 
-    // 2) Обновляем сцены.
+    // 2) Обновление сцен.
     this.cosmos.update(_sunLocal, world.tick, world.station.rMag, toLocalFn);
     this.station.update(_sunLocal);
 
-    // 3) Камера космоса = вращение камеры станции.
+    // 3) Космос-камера повторяет вращение камеры станции.
     this.cosmos.syncCameraFrom(this.station.camera);
 
-    // 4) Проход 1: космос (полная очистка).
+    // 4) Проход 1: космос.
     this.renderer.clear();
     this.renderer.render(this.cosmos.scene, this.cosmos.camera);
 
-    // 5) Проход 2: станция (только глубина сбрасывается).
+    // 5) Проход 2: станция поверх (сброс только глубины).
     this.renderer.clearDepth();
     this.renderer.render(this.station.scene, this.station.camera);
 

@@ -1,22 +1,18 @@
-orbital-inc/
-├── index.html
-├── package.json
-├── vite.config.js
-├── public/
-│   └── favicon.svg
-└── src/
-    ├── main.js
-    ├── app/
-    │   └── Game.js
-    ├── core/
-    │   ├── EventBus.js
-    │   ├── Rng.js
-    │   ├── Clock.js
-    │   ├── Ids.js
-    │   └── log.js
-    ├── domain/
-    │   └── world.js
-    ├── render/
-    │   └── Renderer.js
-    └── ui/
-        └── Hud.js
+src/render/
+├── Renderer.js              ← заменён выше
+├── CameraRig.js             ← заменён выше
+├── frame.js                 ← Шаг 4.1
+├── shaders/
+│   ├── earth.js             ← Шаг 3.1
+│   ├── atmosphere.js        ← Шаг 3.2
+│   └── clouds.js            ← Шаг 4.2
+├── bodies/
+│   ├── Earth.js             ← Шаг 4.3 (с облаками)
+│   ├── Moon.js              ← Шаг 4.4
+│   ├── Stars.js             ← Шаг 3.4
+│   └── Sun.js               ← Шаг 3.5
+├── scenes/
+│   ├── CosmosScene.js       ← заменён выше
+│   └── StationScene.js      ← заменён выше
+└── station/
+    └── CoreModule.js        ← Шаг 4.6
