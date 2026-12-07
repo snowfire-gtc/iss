@@ -5,8 +5,8 @@ import { Clock } from '../core/Clock.js';
 import { Ids } from '../core/Ids.js';
 import { createWorld } from '../domain/world.js';
 import { createScheduler } from '../domain/systems.js';
-import { ephemerisSystem } from '../domain/systems/ephemeris.js';
-import { orbitPropagateSystem } from '../domain/systems/orbitPropagate.js';
+import { ephemerisSystem } from '../domain/ephemeris.js';
+import { orbitPropagateSystem } from '../domain/orbitPropagate.js';
 import { Renderer } from '../render/Renderer.js';
 import { log } from '../core/log.js';
 
