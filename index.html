@@ -41,6 +41,22 @@
       #hud .val { color: #7ee0c2; }
       #hud .warn { color: #ffb36b; }
       #hud .bad  { color: #ff7a7a; }
+	  
+	#modcard {
+	  position: fixed; right: 12px; top: 52px; width: 300px;
+	  background: rgba(10,18,26,0.92); border: 1px solid #1e2b38; border-radius: 8px;
+	  padding: 12px; font-size: 13px; display: none; z-index: 20;
+	  backdrop-filter: blur(6px);
+	}
+	#modcard h3 { margin: 0 0 8px; font-size: 14px; color: #7ee0c2; }
+	#modcard .row { display: flex; justify-content: space-between; align-items: center; margin: 4px 0; gap: 8px; }
+	#modcard button {
+	  background: #16222e; color: #d7e3ec; border: 1px solid #2a3a4a;
+	  border-radius: 4px; padding: 4px 8px; margin: 2px; cursor: pointer;
+	}
+	#modcard button.on { background: #1d4a3a; border-color: #2f7a5f; }
+	#modcard input[type=range] { width: 100%; }
+	#modcard .close { position: absolute; top: 6px; right: 8px; cursor: pointer; color: #8899aa; }
     </style>
   </head>
   <body>
@@ -54,6 +70,8 @@
         <div>h = <span id="hud-alt" class="val">—</span> км</div>
         <div>v = <span id="hud-vel" class="val">—</span> км/с</div>
         <div>☀ <span id="hud-illum" class="val">—</span></div>
+		<div>⚡ <span id="hud-gen" class="val">—</span> кВт</div>
+		<div>🔋 <span id="hud-soc" class="val">—</span>%</div>
         <span class="sep">|</span>
         <div>⏸ <span id="hud-speed" class="val">1×</span></div>
         <div>FPS <span id="hud-fps" class="val">—</span></div>

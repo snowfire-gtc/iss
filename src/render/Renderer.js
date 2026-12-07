@@ -18,6 +18,9 @@ export class Renderer {
     this.renderer.setClearColor(0x000000, 1);
     this.renderer.autoClear = false; // чистим вручную между проходами
     container.appendChild(this.renderer.domElement);
+	
+	// в конструкторе, после создания this.renderer:
+	this.domElement = this.renderer.domElement;
 
     // Две независимые сцены со своими камерами.
     this.cosmos = new CosmosScene();
@@ -55,7 +58,8 @@ export class Renderer {
 
     // 2) Обновление сцен.
     this.cosmos.update(_sunLocal, world.tick, world.station.rMag, toLocalFn);
-    this.station.update(_sunLocal);
+  
+	this.station.update(world, _sunLocal);
 
     // 3) Космос-камера повторяет вращение камеры станции.
     this.cosmos.syncCameraFrom(this.station.camera);

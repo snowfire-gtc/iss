@@ -5,9 +5,13 @@ import { Clock } from '../core/Clock.js';
 import { Ids } from '../core/Ids.js';
 import { createWorld } from '../domain/world.js';
 import { createScheduler } from '../domain/systems.js';
-import { ephemerisSystem } from '../domain/ephemeris.js';
-import { orbitPropagateSystem } from '../domain/orbitPropagate.js';
+import { applyCommand } from '../domain/commands.js';
+import { ephemerisSystem } from '../domain/systems/ephemeris.js';
+import { orbitPropagateSystem } from '../domain/systems/orbitPropagate.js';
+import { powerSystem } from '../domain/systems/power.js';
 import { Renderer } from '../render/Renderer.js';
+import { Pick } from '../render/Pick.js';
+import { ModuleCard } from '../ui/ModuleCard.js';
 import { log } from '../core/log.js';
 
 export class Game {
@@ -19,25 +23,35 @@ export class Game {
     this.clock = new Clock();
     this.world = createWorld({ seed: 1337 });
 
-    // Создаём планировщик систем.
     this.scheduler = createScheduler([
       orbitPropagateSystem,
       ephemerisSystem,
+      powerSystem,
     ]);
 
     this.renderer = new Renderer(container);
+
+    // Picking: клик по станции → событие выбора модуля.
+    this.pick = new Pick(
+      this.renderer.station.camera,
+      this.renderer.station.scene,
+      this.renderer.domElement,
+      (id) => this.bus.emit('ui.moduleSelected', id)
+    );
+
+    // Карточка модуля.
+    this.card = new ModuleCard(this.bus, this);
+
+    // Аварийные события в лог.
+    this.bus.on('power.blackout', () => log.warn('ЭНЕРГОСНАБЖЕНИЕ: блэкаут, нагрузка сброшена'));
+    this.bus.on('power.restored', () => log.info('ЭНЕРГОСНАБЖЕНИЕ: питание восстановлено'));
+
     this._raf = 0;
     this._running = false;
-
-    // Accumulator для шагов симуляции.
     this._simAccum = 0;
-
-    // FPS-счётчик.
     this._fpsFrames = 0;
     this._fpsAccum = 0;
     this._fpsLast = performance.now();
-
-    // HUD throttle (обновляем ~10 раз в секунду).
     this._hudLast = 0;
   }
 
@@ -52,8 +66,18 @@ export class Game {
     this._running = false;
     cancelAnimationFrame(this._raf);
     this.renderer.dispose();
-    log.info('Game.stop');
   }
+
+  // Публичный API команд (UI, devtools, туториал).
+  command(type, payload) {
+    const res = applyCommand(this.world, { type, payload }, this.bus);
+    if (!res.ok) log.warn('command rejected:', type, res.error);
+    this.bus.flush();
+    return res;
+  }
+
+  setSpeed(speed) { this.world.meta.speed = speed; this.world.meta.paused = false; }
+  togglePause()  { this.world.meta.paused = !this.world.meta.paused; }
 
   _loop = () => {
     if (!this._running) return;
@@ -61,11 +85,9 @@ export class Game {
 
     const dtReal = this.clock.tick();
 
-    // Шаг симуляции.
     if (!this.world.meta.paused) {
       this._simAccum += dtReal * this.world.meta.speed;
       const ctx = { rng: this.rng, bus: this.bus };
-      // Шагаем по 1 секунде, но ограничим бюджет (защита от спирали).
       let steps = 0;
       while (this._simAccum >= 1 && steps < 100) {
         this.scheduler.step(this.world, 1, ctx);
@@ -75,13 +97,9 @@ export class Game {
       this.bus.flush();
     }
 
-    // Рендер.
     this.renderer.render(this.world, dtReal);
-
-    // FPS.
     this._tickFps();
 
-    // HUD (throttle).
     const now = performance.now();
     if (now - this._hudLast > 100) {
       this._tickHud();
@@ -105,48 +123,24 @@ export class Game {
 
   _tickHud() {
     const w = this.world;
+    const set = (id, txt, cls) => {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = txt; if (cls) el.className = cls; }
+    };
 
-    // Sol.
-    const sol = Math.floor(w.tick / 86400);
-    const solEl = document.getElementById('hud-sol');
-    if (solEl) solEl.textContent = sol;
+    set('hud-sol', Math.floor(w.tick / 86400));
+    set('hud-utc', new Date(w.epochMs + w.tick * 1000).toISOString().replace('T', ' ').slice(0, 19));
+    set('hud-alt', w.station.altitude.toFixed(1));
+    set('hud-vel', w.station.speed.toFixed(2));
+    set('hud-illum', w.env.illum > 0.5 ? '☀' : '🌑', w.env.illum > 0.5 ? 'val' : 'warn');
+    set('hud-speed', w.meta.paused ? '⏸' : `${w.meta.speed}×`);
 
-    // UTC.
-    const ms = w.epochMs + w.tick * 1000;
-    const date = new Date(ms);
-    const utc = date.toISOString().replace('T', ' ').slice(0, 19);
-    const utcEl = document.getElementById('hud-utc');
-    if (utcEl) utcEl.textContent = utc;
+    // Энергия.
+    set('hud-gen', `${w.power.genKw.toFixed(1)}/${w.power.loadKw.toFixed(1)}`);
+    const soc = (w.power.socKwh / w.power.capacityKwh) * 100;
+    set('hud-soc', soc.toFixed(0), w.power.blackout ? 'bad' : soc < 30 ? 'warn' : 'val');
 
-    // Высота.
-    const altEl = document.getElementById('hud-alt');
-    if (altEl) altEl.textContent = w.station.altitude.toFixed(1);
-
-    // Скорость.
-    const velEl = document.getElementById('hud-vel');
-    if (velEl) velEl.textContent = w.station.speed.toFixed(2);
-
-    // Освещённость.
-    const illumEl = document.getElementById('hud-illum');
-    if (illumEl) {
-      illumEl.textContent = w.env.illum > 0.5 ? '☀' : '🌑';
-      illumEl.className = w.env.illum > 0.5 ? 'val' : 'warn';
-    }
-
-    // Скорость симуляции.
-    const speedEl = document.getElementById('hud-speed');
-    if (speedEl) {
-      speedEl.textContent = w.meta.paused ? '⏸' : `${w.meta.speed}×`;
-    }
-  }
-
-  // Публичные методы для управления (используются в devtools или UI).
-  setSpeed(speed) {
-    this.world.meta.speed = speed;
-    this.world.meta.paused = false;
-  }
-
-  togglePause() {
-    this.world.meta.paused = !this.world.meta.paused;
+    // Карточка модуля.
+    this.card.refresh(w);
   }
 }
