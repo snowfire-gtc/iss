@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Orbital Inc.</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body {
+        margin: 0; padding: 0; width: 100%; height: 100%;
+        background: #000; color: #d7e3ec;
+        font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+        overflow: hidden;
+      }
+      #app { position: fixed; inset: 0; }
+      canvas { display: block; }
+      #hud {
+        position: fixed; top: 8px; left: 8px; right: 8px;
+        display: flex; gap: 16px; align-items: center;
+        padding: 6px 12px;
+        background: rgba(10, 18, 26, 0.72);
+        border: 1px solid #1e2b38;
+        border-radius: 6px;
+        font-size: 13px;
+        backdrop-filter: blur(6px);
+        pointer-events: none;
+        user-select: none;
+      }
+      #hud .sep { opacity: 0.4; }
+      #hud .val { color: #7ee0c2; }
+      #hud .warn { color: #ffb36b; }
+      #hud .bad  { color: #ff7a7a; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="hud">
+        <div>ORBITAL INC.</div>
+        <span class="sep">|</span>
+        <div>Sol <span id="hud-sol" class="val">0</span></div>
+        <div><span id="hud-utc" class="val">—</span> UTC</div>
+        <span class="sep">|</span>
+        <div>h = <span id="hud-alt" class="val">—</span> км</div>
+        <div>v = <span id="hud-vel" class="val">—</span> км/с</div>
+        <div>☀ <span id="hud-illum" class="val">—</span></div>
+        <span class="sep">|</span>
+        <div>⏸ <span id="hud-speed" class="val">1×</span></div>
+        <div>FPS <span id="hud-fps" class="val">—</span></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

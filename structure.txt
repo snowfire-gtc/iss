@@ -1,0 +1,22 @@
+orbital-inc/
+├── index.html
+├── package.json
+├── vite.config.js
+├── public/
+│   └── favicon.svg
+└── src/
+    ├── main.js
+    ├── app/
+    │   └── Game.js
+    ├── core/
+    │   ├── EventBus.js
+    │   ├── Rng.js
+    │   ├── Clock.js
+    │   ├── Ids.js
+    │   └── log.js
+    ├── domain/
+    │   └── world.js
+    ├── render/
+    │   └── Renderer.js
+    └── ui/
+        └── Hud.js
