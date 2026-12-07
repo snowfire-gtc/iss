@@ -2,8 +2,8 @@
 // Обновляет M0 (среднюю аномалию) и вычисляет позицию станции в ECI.
 // Сохраняет позицию в world.station.eci для использования другими системами.
 
-import { propagate } from '../orbit/propagator.js';
-import { altitudeFromRadius, visVivaSpeed } from '../orbit/elements.js';
+import { propagate } from './orbit/propagator.js';
+import { altitudeFromRadius, visVivaSpeed } from './orbit/elements.js';
 
 export const orbitPropagateSystem = {
   id: 'orbitPropagate',

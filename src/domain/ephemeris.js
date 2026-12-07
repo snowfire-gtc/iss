@@ -3,8 +3,8 @@
 // Упрощённая модель: Солнце вращается вокруг Земли с периодом 365.25 сут.
 // Тень — цилиндрическая модель.
 
-import { RE } from '../world.js';
-import { orbitNormal } from '../orbit/elements.js';
+import { RE } from './world.js';
+import { orbitNormal } from './orbit/elements.js';
 
 const YEAR_S = 365.25 * 86400;
 const OBLIQUITY = 23.44 * Math.PI / 180; // наклон эклиптики
@@ -89,9 +89,7 @@ export const ephemerisSystem = {
     updateBeta(world);
 
     // Позиция станции (нужна для illum).
-    // В M0 — заглушка: ctx.stationEci передаётся из orbitPropagate.
-    if (ctx.stationEci) {
-      updateIllum(world, ctx.stationEci);
-    }
+    // orbitPropagate обновляет world.station.eci каждый тик.
+    updateIllum(world, world.station.eci);
   },
 };
