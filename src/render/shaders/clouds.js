@@ -25,22 +25,50 @@ export const cloudsFragmentShader = /* glsl */ `
                mix(mix(hash(i+vec3(0,0,1)), hash(i+vec3(1,0,1)), f.x),
                    mix(hash(i+vec3(0,1,1)), hash(i+vec3(1,1,1)), f.x), f.y), f.z);
   }
-  float fbm(vec3 p) {
+  float fbm4(vec3 p) {
     float v = 0.0, a = 0.5;
-    for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+    for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.07; a *= 0.5; }
     return v;
   }
 
   void main() {
     vec3 N = normalize(vNormal);
-    float c = fbm(N * 3.6 + vec3(uDrift, uDrift * 0.3, 0.0));
-    float cover = smoothstep(0.52, 0.74, c);
-    if (cover < 0.01) discard;
+    vec3 sunDir = normalize(uSunDir);
+    vec3 p = N * 3.0;
 
-    float NdS = dot(N, normalize(uSunDir));
-    float day = smoothstep(-0.08, 0.15, NdS);
+    // Domain warping: закрученные фронты и спирали — «объём» без raymarching.
+    vec3 q = vec3(fbm4(p + vec3(0.0, uDrift, 0.0)),
+                  fbm4(p + vec3(5.2, 1.3, 0.0) - uDrift * 0.5),
+                  0.0);
+    vec3 r = vec3(fbm4(p + 2.0 * q + vec3(1.7, 9.2, 0.0) + 0.35 * uDrift),
+                  fbm4(p + 2.0 * q + vec3(8.3, 2.8, 0.0)),
+                  0.0);
+    float f = fbm4(p + 2.2 * r);
 
-    vec3 col = vec3(1.0) * (0.06 + 0.94 * day);
-    gl_FragColor = vec4(col, cover * (0.05 + 0.85 * day));
+    float cover = smoothstep(0.38, 0.72, f);
+    if (cover < 0.02) discard;
+
+    // Толщина -> само-затенение: брюхо облака темнее.
+    float thick = smoothstep(0.38, 0.85, f);
+    float NdS   = dot(N, sunDir);
+    float light = smoothstep(-0.12, 0.40, NdS);
+    float shadow = 1.0 - 0.55 * thick * (1.0 - light * 0.6);
+
+    vec3 lit   = vec3(1.00, 0.99, 0.97);
+    vec3 shade = vec3(0.42, 0.48, 0.60);
+    vec3 col = mix(shade, lit, light) * shadow;
+
+    // «Серебряная подкладка» на тонкой кромке облака к Солнцу.
+    float fringe = cover * (1.0 - smoothstep(0.45, 0.62, f));
+    col += vec3(1.0, 0.95, 0.85) * fringe * light * 0.35;
+
+    // Верхний ярус: перистые полосы.
+    float cir = smoothstep(0.62, 0.80, fbm4(N * 2.1 + vec3(0.0, uDrift * 3.0, 0.0)));
+    col = mix(col, vec3(1.0), cir * 0.5);
+
+    float alpha = cover * (0.10 + 0.90 * light);
+    alpha = max(alpha, cir * 0.22 * light);
+
+    gl_FragColor = vec4(col, alpha);
   }
 `;
