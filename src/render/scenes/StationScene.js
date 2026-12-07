@@ -1,41 +1,32 @@
 // render/scenes/StationScene.js
 import * as THREE from 'three';
+import { buildCoreModule } from '../station/CoreModule.js';
 
 export class StationScene {
   constructor() {
-    // Заглушка станции — куб 2×2×2 м.
-    const geo = new THREE.BoxGeometry(2, 2, 2);
-    const mat = new THREE.MeshStandardMaterial({
-      color: 0xcccccc,
-      metalness: 0.7,
-      roughness: 0.3,
-    });
-    this.station = new THREE.Mesh(geo, mat);
+    this.scene = new THREE.Scene();
 
-    // Освещение.
-    this.sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
-    this.sunLight.position.set(1, 0.3, 0.5);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.05, 500);
+    this.camera.position.set(8, 4, 12);
+    this.camera.lookAt(0, 0, 0);
 
-    const ambient = new THREE.AmbientLight(0x223344, 0.3);
+    this.station = buildCoreModule();
+    this.scene.add(this.station);
 
-    this.earthLight = new THREE.DirectionalLight(0x4466aa, 0.15);
-    this.earthLight.position.set(-1, -0.5, -0.5);
+    this.sunLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    this.scene.add(this.sunLight);
+
+    // Земной свет — снизу (в локальной системе Земля на -Y).
+    this.earthLight = new THREE.DirectionalLight(0x3355aa, 0.35);
+    this.earthLight.position.set(0, -1, 0);
+    this.scene.add(this.earthLight);
+
+    this.scene.add(new THREE.AmbientLight(0x0a0f18, 0.6));
   }
 
-  addTo(scene) {
-    scene.add(this.station);
-    scene.add(this.sunLight);
-    scene.add(ambient);
-    scene.add(this.earthLight);
-  }
-
-  update(sunDir) {
-    // Направляем свет Солнца.
-    this.sunLight.position.copy(sunDir).multiplyScalar(10);
-    // Земной свет — с противоположной стороны.
-    this.earthLight.position.copy(sunDir).multiplyScalar(-10);
-
-    // Куб медленно вращается.
-    this.station.rotation.y += 0.001;
+  update(sunLocal) {
+    this.sunLight.position.copy(sunLocal).multiplyScalar(50);
+    // Лёгкое «дыхание» ориентации для живости кадра.
+    this.station.rotation.y = Math.sin(performance.now() * 0.00005) * 0.05;
   }
 }

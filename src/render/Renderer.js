@@ -3,68 +3,85 @@ import * as THREE from 'three';
 import { CosmosScene } from './scenes/CosmosScene.js';
 import { StationScene } from './scenes/StationScene.js';
 import { CameraRig } from './CameraRig.js';
-import { RE } from '../domain/world.js';
+import { computeFrame, toLocal } from './frame.js';
+
+const _sunEci = new THREE.Vector3();
+const _sunLocal = new THREE.Vector3();
+const _frame = null;
 
 export class Renderer {
   constructor(container) {
     this.container = container;
 
-    // WebGL renderer с logarithmic depth buffer — решает проблему масштаба.
-    this.renderer = new THREE.WebGLRenderer({ 
-      antialias: true, 
-      alpha: false,
-      logarithmicDepthBuffer: true  // КЛЮЧЕВОЕ: позволяет рендерить км и м вместе
-    });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.setClearColor(0x000000, 1);
+    this.renderer.autoClear = false;          // чистим вручную между проходами
     container.appendChild(this.renderer.domElement);
 
-    // Одна общая сцена вместо двух.
-    this.scene = new THREE.Scene();
-
-    // Земля, звёзды, Солнце.
     this.cosmos = new CosmosScene();
-    this.cosmos.addTo(this.scene);
-
-    // Станция (куб).
     this.station = new StationScene();
-    this.station.addTo(this.scene);
+    this.rig = new CameraRig(this.station.camera, this.renderer.domElement);
 
-    // Одна камера для всего.
-    this.camera = new THREE.PerspectiveCamera(55, container.clientWidth / container.clientHeight, 0.01, 1e10);
-    this.camera.position.set(0, 0.01, 0.02); // 20 метров от станции
-    this.camera.lookAt(0, 0, 0);
+    this.frame = new THREE.Matrix4();
 
-    // OrbitControls.
-    this.rig = new CameraRig(this.camera, this.renderer.domElement);
+    this._fpsFrames = 0;
+    this._fpsAccum = 0;
+    this._fpsLast = performance.now();
 
     window.addEventListener('resize', () => this.resize());
+    this.resize();
   }
 
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     this.renderer.setSize(w, h);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    for (const cam of [this.cosmos.camera, this.station.camera]) {
+      cam.aspect = w / h;
+      cam.updateProjectionMatrix();
+    }
   }
 
-  render(world, dtReal) {
-    // Обновляем позиции объектов по данным мира.
-    const sunDir = new THREE.Vector3(...world.env.sunEci);
-    
-    // Земля на расстоянии орбиты от камеры (камера = позиция станции).
-    const orbitRadius = world.station.rMag; // км
-    this.cosmos.update(sunDir, orbitRadius);
-    
-    // Станция в центре, освещение по Солнцу.
-    this.station.update(sunDir);
+  render(world, _dtReal) {
+    // 1) Локальная система координат станции (LVLH).
+    computeFrame(world, this.frame);
+    const toLocalFn = (vECI) => toLocal(this.frame, vECI, new THREE.Vector3());
 
-    // Рендерим всё в одной сцене.
-    this.renderer.render(this.scene, this.camera);
+    _sunEci.set(...world.env.sunEci).normalize();
+    toLocal(this.frame, _sunEci, _sunLocal);
 
-    // OrbitControls.
+    // 2) Обновляем сцены.
+    this.cosmos.update(_sunLocal, world.tick, world.station.rMag, toLocalFn);
+    this.station.update(_sunLocal);
+
+    // 3) Камера космоса = вращение камеры станции.
+    this.cosmos.syncCameraFrom(this.station.camera);
+
+    // 4) Проход 1: космос (полная очистка).
+    this.renderer.clear();
+    this.renderer.render(this.cosmos.scene, this.cosmos.camera);
+
+    // 5) Проход 2: станция (только глубина сбрасывается).
+    this.renderer.clearDepth();
+    this.renderer.render(this.station.scene, this.station.camera);
+
     this.rig.update();
+    this._tickFps();
+  }
+
+  _tickFps() {
+    this._fpsFrames++;
+    const now = performance.now();
+    this._fpsAccum += now - this._fpsLast;
+    this._fpsLast = now;
+    if (this._fpsAccum >= 500) {
+      const fps = (this._fpsFrames * 1000) / this._fpsAccum;
+      const el = document.getElementById('hud-fps');
+      if (el) el.textContent = fps.toFixed(0);
+      this._fpsFrames = 0;
+      this._fpsAccum = 0;
+    }
   }
 
   dispose() {
