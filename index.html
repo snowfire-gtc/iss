@@ -4,12 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Orbital Inc.</title>
-    <!-- Тихий favicon: убирает 404 в консоли -->
     <link rel="icon" href="data:," />
-
-    <!-- Import map: резолвит bare-спецификаторы 'three' и 'mathjs' на CDN.
-         Благодаря этому импорт `import * as THREE from 'three'` работает
-         БЕЗ сборки Vite. -->
     <script type="importmap">
     {
       "imports": {
@@ -19,7 +14,6 @@
       }
     }
     </script>
-
     <style>
       :root { color-scheme: dark; }
       html, body {
@@ -41,6 +35,7 @@
         backdrop-filter: blur(6px);
         pointer-events: none;
         user-select: none;
+        z-index: 10;
       }
       #hud .sep { opacity: 0.4; }
       #hud .val { color: #7ee0c2; }
@@ -64,7 +59,6 @@
         <div>FPS <span id="hud-fps" class="val">—</span></div>
       </div>
     </div>
-    <!-- КЛЮЧЕВОЕ: ./src/main.js вместо /src/main.js -->
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>
